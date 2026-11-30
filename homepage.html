@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#172018">
+    <title>diwata.io</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            font-family: Inter, Arial, Helvetica, sans-serif;
+            color: #fff;
+            background: #172018;
+            --header-height: 72px;
+            --carousel-speed: 16;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            width: 100%;
+            min-width: 320px;
+            height: 100%;
+            margin: 0;
+        }
+
+        body {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: #172018;
+        }
+
+        button, a { color: inherit; }
+
+        .site-backdrop {
+            position: fixed;
+            z-index: 0;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+        }
+
+        body::before {
+            position: fixed;
+            z-index: 1;
+            inset: 0;
+            background: rgba(8, 17, 12, 0.3);
+            content: "";
+            pointer-events: none;
+        }
+
+        .site-header {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            min-height: var(--header-height);
+            flex: 0 0 var(--header-height);
+            align-items: stretch;
+            justify-content: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.48);
+            background: rgba(16, 25, 19, 0.16);
+        }
+
+        .site-header__inner {
+            display: flex;
+            width: min(100%, 140.625svh);
+            height: 100%;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            margin: 0 auto;
+            padding: 0 3.61%;
+            container-type: inline-size;
+        }
+
+        .brand {
+            flex: 0 0 auto;
+            font-size: clamp(18px, 3.333cqw, 48px);
+            line-height: 1;
+            text-decoration: none;
+        }
+
+        .header-actions,
+        .site-nav {
+            display: flex;
+            align-items: center;
+        }
+
+        .header-actions {
+            gap: clamp(16px, 3vw, 42px);
+        }
+        .site-nav { gap: clamp(18px, 2.5vw, 36px); }
+
+        .site-nav a,
+        .motion-toggle {
+            font: inherit;
+            font-size: clamp(12px, 0.92vw, 15px);
+            text-decoration: none;
+        }
+
+        .site-nav a {
+            position: relative;
+            padding: 8px 0;
+        }
+
+        .site-nav a::after,
+        .motion-toggle::after {
+            position: absolute;
+            right: 0;
+            bottom: 3px;
+            left: 0;
+            height: 1px;
+            background: currentColor;
+            content: "";
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 220ms ease;
+        }
+
+        .site-nav a:hover::after,
+        .site-nav a:focus-visible::after,
+        .motion-toggle:hover::after,
+        .motion-toggle:focus-visible::after {
+            transform: scaleX(1);
+        }
+
+        .motion-toggle {
+            position: relative;
+            border: 0;
+            padding: 8px 0;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        a:focus-visible,
+        button:focus-visible {
+            outline: 1px solid #fff;
+            outline-offset: 5px;
+        }
+
+        main {
+            min-height: 0;
+            flex: 1 1 auto;
+        }
+
+        .carousel {
+            position: relative;
+            z-index: 2;
+            height: 100%;
+        }
+
+        .carousel__viewport {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            touch-action: pan-y;
+            cursor: grab;
+        }
+
+        .carousel__viewport.is-dragging { cursor: grabbing; }
+
+        .carousel__track {
+            display: flex;
+            width: max-content;
+            height: 100%;
+            will-change: transform;
+        }
+
+        .carousel__set {
+            display: grid;
+            width: 100vw;
+            height: 100%;
+            flex: 0 0 100vw;
+            grid-template: repeat(2, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr));
+        }
+
+        .homepage-card {
+            position: relative;
+            display: block;
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
+            border-right: 1px solid rgba(255, 255, 255, 0.58);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.58);
+            background: #1d2b21;
+            text-decoration: none;
+            isolation: isolate;
+        }
+
+        .homepage-card:nth-child(-n + 4) {
+            border-top: 1px solid rgba(255, 255, 255, 0.58);
+        }
+
+        .homepage-card:first-child,
+        .homepage-card:nth-child(5) {
+            border-left: 1px solid rgba(255, 255, 255, 0.58);
+        }
+
+        .homepage-card__image,
+        .homepage-card::before,
+        .homepage-card::after {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .homepage-card__image {
+            z-index: -2;
+            object-fit: cover;
+            transition: filter 500ms ease, transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
+        }
+
+        .homepage-card::before {
+            z-index: -1;
+            background: linear-gradient(180deg, rgba(7, 16, 10, 0.08), rgba(7, 16, 10, 0.7));
+            content: "";
+            opacity: 0;
+            transition: opacity 450ms ease;
+        }
+
+        .homepage-card::after {
+            z-index: -1;
+            background: rgba(7, 15, 10, 0.22);
+            content: "";
+            opacity: 0;
+            transition: opacity 450ms ease;
+        }
+
+        .homepage-card:hover::before,
+        .homepage-card:focus-visible::before,
+        .homepage-card.is-active::before,
+        .homepage-card:hover::after,
+        .homepage-card:focus-visible::after,
+        .homepage-card.is-active::after {
+            opacity: 1;
+        }
+
+        .homepage-card:hover .homepage-card__image,
+        .homepage-card:focus-visible .homepage-card__image,
+        .homepage-card.is-active .homepage-card__image {
+            filter: brightness(0.72) saturate(0.88);
+            transform: scale(1.035);
+        }
+
+        .homepage-card__meta {
+            position: absolute;
+            inset: auto 22px 22px;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 450ms ease, transform 450ms ease;
+        }
+
+        .homepage-card:hover .homepage-card__meta,
+        .homepage-card:focus-visible .homepage-card__meta,
+        .homepage-card.is-active .homepage-card__meta,
+        .homepage-card--signal .homepage-card__meta,
+        .homepage-card--intro .homepage-card__meta {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .homepage-card__title {
+            display: block;
+            margin: 0;
+            font: 400 clamp(18px, 1.6vw, 25px) / 1.15 Georgia, "Times New Roman", serif;
+        }
+
+        .homepage-card__description {
+            display: block;
+            max-width: 28ch;
+            margin-top: 9px;
+            font: 400 clamp(12px, 0.9vw, 14px) / 1.35 Georgia, "Times New Roman", serif;
+        }
+
+        .homepage-card--stone .homepage-card__image {
+            object-position: center 54%;
+        }
+
+        .homepage-card--forest-a .homepage-card__image {
+            object-position: 8% 30%;
+        }
+
+        .homepage-card--forest-b .homepage-card__image {
+            object-position: 78% 30%;
+        }
+
+        .homepage-card--emblem .homepage-card__image {
+            object-position: 38% 64%;
+        }
+
+        .homepage-card--emblem .homepage-card__image[src$="homepage-emblem.png"] {
+            inset: 18%;
+            width: 64%;
+            height: 64%;
+            object-fit: contain;
+            filter: invert(1);
+        }
+
+        .homepage-card--moss .homepage-card__image {
+            object-position: 49% 82%;
+        }
+
+        .homepage-card--stream .homepage-card__image {
+            object-position: 90% 70%;
+        }
+
+        .homepage-card--signal {
+            background: #18271e;
+        }
+
+        .homepage-card--signal::before {
+            background: linear-gradient(180deg, rgba(4, 12, 7, 0.12), rgba(4, 12, 7, 0.38));
+            opacity: 1;
+        }
+
+        .homepage-card--signal .homepage-card__meta {
+            inset: 18px 18px auto;
+        }
+
+        .homepage-card--signal .homepage-card__description {
+            display: none;
+        }
+
+        .chip-mark {
+            position: absolute;
+            top: 54%;
+            left: 50%;
+            width: min(45%, 160px);
+            aspect-ratio: 1;
+            border: 8px solid #c1a760;
+            background:
+                linear-gradient(45deg, transparent 47%, rgba(3, 10, 6, 0.9) 48% 52%, transparent 53%),
+                linear-gradient(-45deg, transparent 47%, rgba(3, 10, 6, 0.9) 48% 52%, transparent 53%),
+                #28352c;
+            box-shadow:
+                0 0 0 3px rgba(8, 15, 10, 0.95),
+                0 10px 24px rgba(0, 0, 0, 0.45);
+            transform: translate(-50%, -40%) rotate(45deg);
+            transition: transform 650ms cubic-bezier(0.2, 0.7, 0.2, 1);
+        }
+
+        .chip-mark::before,
+        .chip-mark::after {
+            position: absolute;
+            inset: 18%;
+            border: 3px solid #d5c585;
+            background: #202a23;
+            content: "";
+        }
+
+        .chip-mark::after {
+            inset: -14px;
+            border: 0;
+            background: repeating-linear-gradient(90deg, transparent 0 11px, #c1a760 11px 15px, transparent 15px 22px);
+            transform: rotate(90deg);
+            z-index: -1;
+        }
+
+        .homepage-card--signal:hover .chip-mark,
+        .homepage-card--signal:focus-visible .chip-mark,
+        .homepage-card--signal.is-active .chip-mark {
+            transform: translate(-50%, -40%) rotate(55deg) scale(1.06);
+        }
+
+        .homepage-card--intro .homepage-card__meta {
+            inset: 18px 18px auto;
+            max-width: 48%;
+        }
+
+        .homepage-card--intro .homepage-card__title {
+            font-size: clamp(16px, 1.35vw, 21px);
+        }
+
+        .homepage-card__keyboard {
+            position: absolute;
+            right: 8%;
+            bottom: 7%;
+            width: 46%;
+            max-height: 32%;
+            object-fit: contain;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            transition: transform 500ms ease;
+        }
+
+        .homepage-card--intro:hover .homepage-card__keyboard,
+        .homepage-card--intro:focus-visible .homepage-card__keyboard,
+        .homepage-card--intro.is-active .homepage-card__keyboard {
+            transform: translateY(-5px);
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        @media (max-width: 700px) {
+            :root {
+                --header-height: 102px;
+                --carousel-speed: 8;
+            }
+
+            body { overflow: hidden; }
+
+            .site-header {
+                min-height: var(--header-height);
+                flex-basis: var(--header-height);
+            }
+
+            .site-header__inner {
+                align-items: flex-start;
+                flex-direction: column;
+                justify-content: flex-start;
+                gap: 16px;
+                padding: 0 18px;
+            }
+
+            .brand {
+                margin: 22px 0 0;
+                font-size: clamp(26px, 7vw, 38px);
+            }
+
+            .header-actions {
+                width: 100%;
+                justify-content: space-between;
+                gap: 12px;
+            }
+
+            .site-nav {
+                min-width: 0;
+                gap: clamp(12px, 4vw, 24px);
+            }
+
+            .site-nav a,
+            .motion-toggle { font-size: 12px; }
+
+            .carousel__viewport {
+                height: 100%;
+                cursor: default;
+            }
+
+            .carousel__set {
+                display: grid;
+                width: 100vw;
+                flex: 0 0 100vw;
+                grid-template: repeat(4, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+            }
+
+            .homepage-card {
+                width: auto;
+                height: auto;
+                flex: initial;
+                border-top: 1px solid rgba(255, 255, 255, 0.58);
+                border-left: 0;
+            }
+
+            .homepage-card:nth-child(odd) {
+                border-left: 1px solid rgba(255, 255, 255, 0.58);
+            }
+
+            .homepage-card:nth-child(3),
+            .homepage-card:nth-child(4) {
+                border-top: 0;
+            }
+
+            .homepage-card__meta {
+                inset: auto 18px 20px;
+                opacity: 1;
+                transform: none;
+            }
+
+            .homepage-card__title { font-size: 22px; }
+
+            .homepage-card__description { font-size: 14px; }
+
+            .homepage-card--signal .homepage-card__meta,
+            .homepage-card--intro .homepage-card__meta {
+                inset: 18px 18px auto;
+            }
+
+            .homepage-card--intro .homepage-card__meta { max-width: calc(100% - 20px); }
+
+            .homepage-card--intro .homepage-card__description { display: none; }
+
+            .homepage-card--emblem .homepage-card__meta { display: none; }
+
+            .homepage-card__keyboard {
+                width: 34%;
+                max-height: 24%;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                transition-duration: 0.01ms !important;
+            }
+
+        }
+
+        @keyframes homepage-content-enter {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        html.homepage-entering .site-header,
+        html.homepage-entering main {
+            opacity: 0;
+            animation: homepage-content-enter 1200ms ease 350ms both;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html.homepage-entering .site-header,
+            html.homepage-entering main {
+                animation: none;
+                opacity: 1;
+            }
+        }
+    </style>
+    <script>
+        if (sessionStorage.getItem("diwata-homepage-fade") === "true") {
+            sessionStorage.removeItem("diwata-homepage-fade");
+            history.replaceState(null, "", window.location.pathname);
+            if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                document.documentElement.classList.add("homepage-entering");
+            }
+        }
+    </script>
+</head>
+<body>
+    <img class="site-backdrop" src="img/homepage-forest.jpg" alt="">
+
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="brand" href="homepage.html" aria-label="diwata.io home">diwata.io</a>
+            <div class="header-actions">
+                <nav class="site-nav" aria-label="Main navigation">
+                    <a href="./about.html">about</a>
+                    <a href="./objects.html">objects</a>
+                    <a href="./thoughts.html">thoughts</a>
+                    <a href="./learning.html">learning</a>
+                </nav>
+                <button class="motion-toggle" type="button" aria-pressed="false">pause</button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section class="carousel" aria-label="Explore Diwata content" aria-roledescription="carousel">
+            <div class="carousel__viewport" data-carousel-viewport>
+                <div class="carousel__track" data-carousel-track></div>
+            </div>
+            <p class="sr-only" aria-live="polite" data-motion-status></p>
+        </section>
+    </main>
+
+    <script>
+        const content = [
+            {
+                id: "landscape-archive",
+                category: "about",
+                href: "./about.html",
+                title: "A landscape holds memory",
+                description: "Physical places, living archives.",
+                variant: "stone",
+                image: "img/homepage-stone.png",
+                imageAlt: "Moss growing across an old carved stone"
+            },
+            {
+                id: "junk-pax-silica",
+                category: "thoughts",
+                href: "./thoughts.html",
+                title: "#JunkPaxSilica",
+                description: "Thinking through the material life of technology.",
+                variant: "signal"
+            },
+            {
+                id: "forest-canopy",
+                category: "objects",
+                href: "./objects.html",
+                title: "Field notes",
+                description: "Gathered from the edges of the forest.",
+                variant: "forest-a",
+                image: "img/homepage-forest.jpg",
+                imageAlt: ""
+            },
+            {
+                id: "forest-study",
+                category: "learning",
+                href: "./learning.html",
+                title: "Learning from place",
+                description: "Small studies in living systems.",
+                variant: "forest-b",
+                image: "img/homepage-forest.jpg",
+                imageAlt: ""
+            },
+            {
+                id: "living-patterns",
+                category: "objects",
+                href: "./objects.html",
+                title: "Living patterns",
+                description: "Marks, forms, and other ways of knowing.",
+                variant: "emblem",
+                image: "img/homepage-emblem.png",
+                imageAlt: "Ornamental hand-drawn emblem"
+            },
+            {
+                id: "moss-and-water",
+                category: "thoughts",
+                href: "./thoughts.html",
+                title: "Moss and water",
+                description: "An ongoing collection of observations.",
+                variant: "moss",
+                image: "img/homepage-forest.jpg",
+                imageAlt: ""
+            },
+            {
+                id: "forest-floor",
+                category: "objects",
+                href: "./objects.html",
+                title: "A closer look",
+                description: "Notes from the forest floor.",
+                variant: "stream",
+                image: "img/homepage-forest.jpg",
+                imageAlt: ""
+            },
+            {
+                id: "diwata",
+                category: "about",
+                href: "./about.html",
+                title: "Diwata: digital futures built on physical landscapes",
+                description: "A practice rooted in place, material, and relation.",
+                variant: "intro",
+                image: "img/homepage-forest.jpg",
+                imageAlt: "",
+                detailImage: "img/homepage-keyboard.png",
+                detailAlt: "A hand on a keyboard made from natural materials"
+            }
+        ];
+
+        const track = document.querySelector("[data-carousel-track]");
+        const viewport = document.querySelector("[data-carousel-viewport]");
+        const motionToggle = document.querySelector(".motion-toggle");
+        const motionStatus = document.querySelector("[data-motion-status]");
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+        function createCard(item) {
+            const card = document.createElement("a");
+            card.className = `homepage-card homepage-card--${item.variant}`;
+            card.href = item.href;
+            card.dataset.cardId = item.id;
+            card.dataset.category = item.category;
+            card.setAttribute("aria-label", [item.title, item.description, item.imageAlt, item.detailAlt]
+                .filter(Boolean)
+                .join(" "));
+
+            if (item.image) {
+                const image = document.createElement("img");
+                image.className = "homepage-card__image";
+                image.src = item.image;
+                image.alt = "";
+                image.setAttribute("aria-hidden", "true");
+                card.append(image);
+            }
+
+            if (item.variant === "signal") {
+                const chip = document.createElement("span");
+                chip.className = "chip-mark";
+                chip.setAttribute("aria-hidden", "true");
+                card.append(chip);
+            }
+
+            const meta = document.createElement("span");
+            meta.className = "homepage-card__meta";
+
+            const title = document.createElement("span");
+            title.className = "homepage-card__title";
+            title.textContent = item.title;
+            meta.append(title);
+
+            const description = document.createElement("span");
+            description.className = "homepage-card__description";
+            description.textContent = item.description;
+            meta.append(description);
+            card.append(meta);
+
+            if (item.detailImage) {
+                const detail = document.createElement("img");
+                detail.className = "homepage-card__keyboard";
+                detail.src = item.detailImage;
+                detail.alt = "";
+                detail.setAttribute("aria-hidden", "true");
+                card.append(detail);
+            }
+
+            return card;
+        }
+
+        function createSet(isDuplicate = false) {
+            const set = document.createElement("div");
+            set.className = "carousel__set";
+
+            if (isDuplicate) {
+                set.setAttribute("aria-hidden", "true");
+                set.inert = true;
+            }
+
+            content.forEach((item) => set.append(createCard(item)));
+            if (isDuplicate) {
+                set.querySelectorAll("a").forEach((card) => {
+                    card.tabIndex = -1;
+                });
+            }
+            return set;
+        }
+
+        track.append(createSet(), createSet(true));
+
+        let groupWidth = 0;
+        let offset = 0;
+        let speed = 0;
+        let targetSpeed = reducedMotion.matches ? 0 : Number.parseFloat(
+            getComputedStyle(document.documentElement).getPropertyValue("--carousel-speed")
+        );
+        let manuallyPaused = reducedMotion.matches;
+        let pointerInside = false;
+        let keyboardFocus = false;
+        let dragging = false;
+        let dragged = false;
+        let dragStartX = 0;
+        let dragStartOffset = 0;
+        let lastFrameTime = 0;
+
+        function isPaused() {
+            return manuallyPaused || pointerInside || keyboardFocus || dragging || document.hidden;
+        }
+
+        function updateMotion() {
+            targetSpeed = isPaused() ? 0 : Number.parseFloat(
+                getComputedStyle(document.documentElement).getPropertyValue("--carousel-speed")
+            );
+            motionToggle.textContent = manuallyPaused ? "play" : "pause";
+            motionToggle.setAttribute("aria-pressed", String(manuallyPaused));
+            motionStatus.textContent = isPaused() ? "Carousel paused" : "Carousel moving";
+        }
+
+        function measureTrack() {
+            groupWidth = track.firstElementChild.getBoundingClientRect().width;
+            offset %= groupWidth || 1;
+            track.style.transform = `translate3d(${-offset}px, 0, 0)`;
+        }
+
+        function animate(now) {
+            if (!lastFrameTime) lastFrameTime = now;
+            const elapsed = Math.min(now - lastFrameTime, 50);
+            lastFrameTime = now;
+
+            const easing = 1 - Math.exp(-elapsed / 650);
+            speed += (targetSpeed - speed) * easing;
+            if (Math.abs(speed) < 0.02) speed = 0;
+
+            if (groupWidth > 0 && speed > 0) {
+                offset = (offset + speed * elapsed / 1000) % groupWidth;
+                track.style.transform = `translate3d(${-offset}px, 0, 0)`;
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        motionToggle.addEventListener("click", () => {
+            manuallyPaused = !manuallyPaused;
+            updateMotion();
+        });
+
+        viewport.addEventListener("pointerenter", () => {
+            pointerInside = true;
+            updateMotion();
+        });
+
+        viewport.addEventListener("pointerleave", () => {
+            pointerInside = false;
+            updateMotion();
+        });
+
+        track.addEventListener("pointerover", (event) => {
+            const card = event.target.closest(".homepage-card");
+            track.querySelectorAll(".homepage-card.is-active").forEach((active) => {
+                if (active !== card) active.classList.remove("is-active");
+            });
+            card?.classList.add("is-active");
+        });
+
+        track.addEventListener("pointerout", (event) => {
+            const card = event.target.closest(".homepage-card");
+            if (card && !card.contains(event.relatedTarget)) card.classList.remove("is-active");
+        });
+
+        track.addEventListener("focusin", (event) => {
+            keyboardFocus = true;
+            const card = event.target.closest(".homepage-card");
+            card?.classList.add("is-active");
+            if (card?.parentElement === track.firstElementChild) {
+                speed = 0;
+                offset = 0;
+                track.style.transform = "translate3d(0, 0, 0)";
+            }
+            updateMotion();
+        });
+
+        track.addEventListener("focusout", (event) => {
+            if (track.contains(event.relatedTarget)) {
+                event.target.closest(".homepage-card")?.classList.remove("is-active");
+                return;
+            }
+            keyboardFocus = false;
+            event.target.closest(".homepage-card")?.classList.remove("is-active");
+            updateMotion();
+        });
+
+        viewport.addEventListener("pointerdown", (event) => {
+            if (event.button !== 0 && event.pointerType !== "touch") return;
+            dragging = true;
+            dragged = false;
+            dragStartX = event.clientX;
+            dragStartOffset = offset;
+            viewport.setPointerCapture(event.pointerId);
+            viewport.classList.add("is-dragging");
+            updateMotion();
+        });
+
+        viewport.addEventListener("pointermove", (event) => {
+            if (!dragging) return;
+            const distance = event.clientX - dragStartX;
+            if (Math.abs(distance) > 6) dragged = true;
+            if (!dragged) return;
+            offset = ((dragStartOffset - distance) % groupWidth + groupWidth) % groupWidth;
+            track.style.transform = `translate3d(${-offset}px, 0, 0)`;
+        });
+
+        function endDrag(event) {
+            if (!dragging) return;
+            dragging = false;
+            viewport.classList.remove("is-dragging");
+            if (viewport.hasPointerCapture(event.pointerId)) viewport.releasePointerCapture(event.pointerId);
+            updateMotion();
+            if (dragged) window.setTimeout(() => { dragged = false; }, 0);
+        }
+
+        viewport.addEventListener("pointerup", endDrag);
+        viewport.addEventListener("pointercancel", endDrag);
+
+        track.addEventListener("click", (event) => {
+            if (!dragged) return;
+            event.preventDefault();
+            event.stopPropagation();
+            dragged = false;
+        }, true);
+
+        reducedMotion.addEventListener("change", (event) => {
+            if (event.matches && !manuallyPaused) manuallyPaused = true;
+            updateMotion();
+        });
+
+        document.addEventListener("visibilitychange", updateMotion);
+        window.addEventListener("resize", measureTrack);
+        window.addEventListener("load", measureTrack, { once: true });
+
+        measureTrack();
+        updateMotion();
+        requestAnimationFrame(animate);
+    </script>
+</body>
+</html>
