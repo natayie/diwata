@@ -18,3 +18,7 @@ The homepage carousel content is currently defined in the `content` array in `ho
 To stop the server, press `Ctrl+C` in the terminal.
 
 The page and its background image are all loaded from this project directory, so no build step or package installation is required.
+
+## Publish with GitHub Pages
+
+The root `index.html` redirects visitors to `pre-homepage.html`. In the repository's **Settings → Pages**, choose **Deploy from a branch**, select the `main` branch and `/ (root)` folder, then save. GitHub Pages will publish the site at <https://natayie.github.io/diwata/>.
